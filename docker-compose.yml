@@ -1,0 +1,44 @@
+services:
+  db:
+    image: postgres:17.12-alpine
+    container_name: shop-db
+    env_file: .env
+    volumes:
+      - shop-db-data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD", "pg_isready", "-U", "${POSTGRES_USER}"]
+      interval: 2s
+      retries: 15
+    networks:
+      - shop-net
+
+  migrate:
+    image: shop-api:1.0
+    pull_policy: never
+    container_name: shop-migrate
+    env_file: .env
+    command: ["python", "-m", "shop_api.create_tables"]
+    depends_on:
+      db:
+        condition: service_healthy
+    networks:
+      - shop-net
+
+  shop:
+    build: .
+    image: shop-api:1.0
+    container_name: shop-api
+    env_file: .env
+    ports:
+      - "8000:8000"
+    depends_on:
+      migrate:
+        condition: service_completed_successfully
+    networks:
+      - shop-net
+
+volumes:
+  shop-db-data:
+
+networks:
+  shop-net:
