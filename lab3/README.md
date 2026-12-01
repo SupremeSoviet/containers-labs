@@ -50,8 +50,8 @@ Nextcloud was successfully installed
 ## Задание
 
 - у Postgres логин и пароль перенесены из ConfigMap в Secret ([pg_secret.yml](pg_secret.yml)). `kubectl describe secret postgres-secret` показывает только размер значений, а `kubectl get secret -o yaml` вернет base64
-- у Nextcloud переменные из Deployment перенесены в ConfigMap ([nextcloud_configmap.yml](nextcloud_configmap.yml)), а логин и пароль базы он берет из Secret Postgres
-- readiness проверяет `/status.php`, который отвечает, когда Nextcloud установлен и база доступна, а liveness проверяет только, что открыт порт 80, чтобы падение базы не перезапускало Nextcloud. Liveness начинает через 120 секунд, потому что пока идет установка, порт закрыт
+- у Nextcloud переменные из Deployment перенесены в его ConfigMap ([nextcloud_configmap.yml](nextcloud_configmap.yml)) и Secret, Deployment подключает их целиком через `envFrom`. Имя базы, логин и пароль продублированы у Nextcloud, а не взяты из ConfigMap и Secret Postgres, чтобы сервисы не зависели от конфигов друг друга
+- readiness проверяет `/status.php`, он отдает 200, когда Nextcloud подключен к базе, и 500, когда база сломана. Liveness проверяет только, что открыт порт 80, чтобы падение базы не перезапускало Nextcloud, и начинает через 120 секунд, потому что пока идет установка, порт закрыт
 
 Readiness сначала падала с кодом 400, потому что Kubernetes обращается к Nextcloud по IP пода, а Nextcloud пускает только `127.0.0.1`, помог заголовок `Host: 127.0.0.1` в пробе
 
